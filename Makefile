@@ -25,10 +25,13 @@ experiment:
 	if [ -n "$(seed)" ]; then set -- "$$@" --seed "$(seed)"; fi; \
 	if [ "$(cut_p_below_half)" = true ]; then set -- "$$@" --cut-p-below-half; fi; \
 	mkdir -p "$(output_dir)"; \
+	rm -f "$(abspath $(output_dir))/plot-timing.txt"; \
 	OUTPUT_DIR="$(abspath $(output_dir))" $(FPM) run --profile release \
 	  --runner ./scripts/run-in-output-dir.sh -- "$$@"; \
 	cd "$(abspath $(output_dir))"; \
-	for script in $(plot_scripts); do \
-	  $(GNUPLOT) "$(CURDIR)/$$script"; \
-	done; \
+	{ for script in $(plot_scripts); do \
+	    printf '%s\n' "$$script" >&2; \
+	    time -p sh -c 'exec "$$@" 2>&3' sh $(GNUPLOT) "$(CURDIR)/$$script"; \
+	  done; } 3>&2 2> plot-timing.txt.tmp; \
+	mv plot-timing.txt.tmp plot-timing.txt; \
 	echo "Experiment complete: $(abspath $(output_dir))"

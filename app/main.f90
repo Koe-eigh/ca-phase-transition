@@ -1,6 +1,7 @@
 program main
-    use, intrinsic :: iso_fortran_env, only: int32, int64, real64
+    use, intrinsic :: iso_fortran_env, only: int32, int64, real64, file_storage_size
     use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
+    use omp_lib, only: omp_get_max_threads
     use simulator_module, only: SimulationContext_t, SimulationContext, &
                                 Simulator_t, Simulator, SimulationResult_t
     implicit none
@@ -15,6 +16,8 @@ program main
     integer(kind=int32) :: p_steps, q_steps, max_steps, grid_size, simulation_count
     integer(kind=int64) :: seed
     integer(kind=int64) :: start_tick, end_tick, tick_rate
+    integer(int64) :: compute_start, compute_end, phase_end
+    integer(int64) :: phase_size, evolution_size
     real(real64) :: elapsed_seconds
     logical :: cut_p_below_half
     
@@ -38,13 +41,18 @@ program main
     context = SimulationContext(p_steps, q_steps, max_steps, grid_size, simulation_count, cut_p_below_half, seed)
     print '(a,i0)', 'seed: ', context%seed
     sim = Simulator(context)
+    call system_clock(count=compute_start)
     sim_result = sim%simulate()
+    call system_clock(count=compute_end)
 
     call write_phase_diagram_data(context, sim_result, 'phase_diagram.dat')
-    print *, 'wrote phase_diagram.dat'
+    call system_clock(count=phase_end)
     call write_time_evolution_data(context, sim_result, 'time_evolution.dat')
-    print *, 'wrote time_evolution.dat'
     call system_clock(count=end_tick)
+    print *, 'wrote phase_diagram.dat'
+    print *, 'wrote time_evolution.dat'
+    inquire(file='phase_diagram.dat', size=phase_size)
+    inquire(file='time_evolution.dat', size=evolution_size)
     elapsed_seconds = real(end_tick - start_tick, real64) / real(tick_rate, real64)
     call write_summary(context, sim_result, elapsed_seconds, 'summary.txt')
     print *, 'wrote summary.txt'
@@ -94,6 +102,16 @@ contains
         write(summary_unit, '(a,i0)') 'seed: ', simulation_result%seed
         write(summary_unit, '(a,i0)') 'completed_patterns: ', simulation_result%completed_patterns
         write(summary_unit, '(a,f0.6)') 'elapsed_seconds: ', elapsed_seconds
+        write(summary_unit, '(a,f0.6)') 'setup_seconds: ', real(compute_start - start_tick, real64) / tick_rate
+        write(summary_unit, '(a,f0.6)') 'simulation_seconds: ', real(compute_end - compute_start, real64) / tick_rate
+        write(summary_unit, '(a,f0.6)') 'phase_diagram_write_seconds: ', real(phase_end - compute_end, real64) / tick_rate
+        write(summary_unit, '(a,f0.6)') 'time_evolution_write_seconds: ', real(end_tick - phase_end, real64) / tick_rate
+        write(summary_unit, '(a,i0)') 'omp_max_threads: ', omp_get_max_threads()
+        write(summary_unit, '(a,i0)') 'result_array_bytes: ', &
+            size(simulation_result%active_count, kind=int64) * &
+            (5 * storage_size(0.0_real64) + storage_size(0_int32)) / 8
+        write(summary_unit, '(a,i0)') 'phase_diagram_bytes: ', phase_size * file_storage_size / 8
+        write(summary_unit, '(a,i0)') 'time_evolution_bytes: ', evolution_size * file_storage_size / 8
         write(summary_unit, '(a)') 'files: phase_diagram.dat, time_evolution.dat, summary.txt'
         if (simulation_result%completed_patterns > 0_int64) then
             write(summary_unit, '(a,es24.16)') 'final_mean_active_count_min: ', minimum_count

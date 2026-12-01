@@ -150,6 +150,14 @@ combinations. When the cut excludes every combination, the range is marked
 `n/a`. A new run removes any previous summary before starting, so a failed
 run does not leave an older success summary in place.
 
+For performance comparisons, `summary.txt` breaks down wall time into setup,
+simulation (including result allocation and statistics), and writing each
+data file. It also records the OpenMP thread limit, the combined size of the
+six result arrays, and both data file sizes in bytes. The array size excludes
+worker state and runtime allocations. `make experiment` additionally writes
+`plot-timing.txt` with wall time (`real`) and CPU time for each gnuplot script.
+Compare runs with the same parameters, seed, and `OMP_NUM_THREADS`.
+
 `phase_diagram.dat` has columns `p q active_count active_fraction`.
 It retains the final-time mean active count over all trials and records
 `grid_size`, `final_step`, and `reachable_sites` in comment headers. With one
