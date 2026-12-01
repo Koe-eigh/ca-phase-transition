@@ -16,7 +16,6 @@ summary = dict(
 trial_count = int(summary["simulation_count"])
 grid_size = int(summary["grid_size"])
 assert SNAPSHOT_STEP <= int(summary["max_steps"])
-assert SNAPSHOT_STEP < (grid_size + 1) // 2, "The active region wraps around at this step"
 
 values = []
 with (HERE / "time_evolution.dat").open() as source:

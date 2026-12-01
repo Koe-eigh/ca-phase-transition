@@ -58,14 +58,15 @@ contains
                    == DETERMINISTIC_TRIALS, 'odd ring: wrapped survivors')
         call check_close(result%active_count(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
                          4.0_real64, 'odd ring: wrapped active count')
-        call check_nan(result%mean_mu(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
-                       'odd ring: wrapped mean mu')
-        call check_nan(result%mean_mu2(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
-                       'odd ring: wrapped mean mu squared')
-        call check_nan(result%variance_mu(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
-                       'odd ring: wrapped variance mu')
-        call check_nan(result%mean_sigma2(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
-                       'odd ring: wrapped spatial variance')
+        ! The wrapped active sites are -2, -1, 1, and 2.
+        call check_close(result%mean_mu(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
+                         0.0_real64, 'odd ring: wrapped mean mu')
+        call check_close(result%mean_mu2(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
+                         0.0_real64, 'odd ring: wrapped mean mu squared')
+        call check_close(result%variance_mu(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
+                         0.0_real64, 'odd ring: wrapped variance mu')
+        call check_close(result%mean_sigma2(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
+                         2.5_real64, 'odd ring: wrapped spatial variance')
     end subroutine test_odd_ring_wrap
 
     subroutine test_even_ring_wrap()
@@ -80,8 +81,9 @@ contains
                          'even ring: variance before wrap')
         call check(result%survivor_count(WRAP_STEP, ONE_INDEX, ONE_INDEX) &
                    == 1_int32, 'even ring: wrapped survivor')
-        call check_nan(result%mean_sigma2(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
-                       'even ring: wrapped spatial variance')
+        ! The wrapped active sites are -3, -1, and 1.
+        call check_close(result%mean_sigma2(WRAP_STEP, ONE_INDEX, ONE_INDEX), &
+                         8.0_real64 / 3.0_real64, 'even ring: wrapped spatial variance')
     end subroutine test_even_ring_wrap
 
     subroutine test_extinction()

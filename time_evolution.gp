@@ -17,6 +17,16 @@ set xlabel 'time step k'
 set ylabel 'squared site coordinate'
 set xrange [0:*]
 set yrange [0:*]
+
+# Read the ring size from the experiment summary unless supplied with -e.
+if (!exists('grid_size')) {
+    grid_size = int(real('0'.system("awk '/^grid_size:/ {print $2; exit}' summary.txt 2>/dev/null")))
+}
+if (grid_size > 0) {
+    wrap_step = ceil(grid_size / 2.0)
+    set arrow from first wrap_step, graph 0 to first wrap_step, graph 1 nohead dt 2 lc rgb '#666666'
+    set label 'Periodic boundary' at first wrap_step, graph 0.96 right offset -0.5,0 tc rgb '#666666'
+}
 set grid
 set key top left
 

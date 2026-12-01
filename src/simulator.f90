@@ -194,8 +194,7 @@ contains
                     simulation_result%active_count(:, ip, iq) / &
                     real(sim%context%simulation_count, real64)
                 do it = 0, sim%context%max_steps
-                    if (simulation_result%survivor_count(it, ip, iq) == 0_int32 .or. &
-                        .not. spatial_moments_defined(it, sim%context%grid_size)) then
+                    if (simulation_result%survivor_count(it, ip, iq) == 0_int32) then
                         simulation_result%mean_mu(it, ip, iq) = ieee_value(0.0_real64, ieee_quiet_nan)
                         simulation_result%mean_mu2(it, ip, iq) = ieee_value(0.0_real64, ieee_quiet_nan)
                         simulation_result%variance_mu(it, ip, iq) = ieee_value(0.0_real64, ieee_quiet_nan)
@@ -245,14 +244,6 @@ contains
         key = mix_hash(key, int(trial, int64))
     end function trial_seed
 
-    pure function spatial_moments_defined(time_step, grid_size) result(defined)
-        integer(int32), intent(in) :: time_step, grid_size
-        logical :: defined
-
-        ! A single seed can first wrap around the ring after ceil(n / 2) steps.
-        defined = time_step < (grid_size + 1_int32) / 2_int32
-    end function spatial_moments_defined
-
     subroutine accumulate_moments(local_model, simulation_result, time_step, ip, iq, active_count)
         type(DKCA_t), intent(inout) :: local_model
         type(SimulationResult_t), intent(inout) :: simulation_result
@@ -262,7 +253,6 @@ contains
         if (active_count == 0_int32) return
         simulation_result%survivor_count(time_step, ip, iq) = &
             simulation_result%survivor_count(time_step, ip, iq) + 1_int32
-        if (.not. spatial_moments_defined(time_step, size(local_model%state, kind=int32))) return
         mu = local_model%current_center_of_mass()
         sigma2 = local_model%current_variance()
         simulation_result%mean_mu(time_step, ip, iq) = simulation_result%mean_mu(time_step, ip, iq) + mu

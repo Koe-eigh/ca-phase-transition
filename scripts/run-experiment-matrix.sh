@@ -22,7 +22,7 @@ By default, run every combination and resume completed cases. --list prints
 the cases without running them. Set OUTPUT_ROOT to select the destination.
 Override SWEEP_SIZES, STEP_COUNTS, GRID_SIZES, TRIAL_COUNTS, CUT_MODES, and
 SEEDS with space-separated values. A sweep size N samples both p and q at
-N points from 0 to 1. Each case runs make experiment and generates seven PNGs.
+N points from 0 to 1. Each case runs make experiment and generates plots.
 
 Example single-case run:
   SWEEP_SIZES=21 STEP_COUNTS=100 GRID_SIZES=201 TRIAL_COUNTS=20 \

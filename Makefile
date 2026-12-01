@@ -1,5 +1,6 @@
 FPM ?= fpm
 GNUPLOT ?= gnuplot
+PYTHON ?= python3
 
 p_steps ?= 21
 q_steps ?= 21
@@ -13,6 +14,9 @@ output_dir ?= experiments/latest
 plot_scripts := phase_diagram.gp phase_diagram_3d.gp phase_diagram_contours.gp \
                 phase_diagram_loglog.gp phase_boundary_fit.gp \
                 time_evolution.gp time_evolution_comparison.gp
+ifeq ($(shell test "$(max_steps)" -ge 50 2>/dev/null && echo yes),yes)
+plot_scripts += mean_mu_heatmap.gp
+endif
 
 .PHONY: experiment
 experiment:
@@ -30,6 +34,9 @@ experiment:
 	  --runner ./scripts/run-in-output-dir.sh -- "$$@"; \
 	cd "$(abspath $(output_dir))"; \
 	{ for script in $(plot_scripts); do \
+	    if [ "$$script" = mean_mu_heatmap.gp ]; then \
+	      $(PYTHON) "$(CURDIR)/scripts/prepare-mean-mu.py"; \
+	    fi; \
 	    printf '%s\n' "$$script" >&2; \
 	    time -p sh -c 'exec "$$@" 2>&3' sh $(GNUPLOT) "$(CURDIR)/$$script"; \
 	  done; } 3>&2 2> plot-timing.txt.tmp; \

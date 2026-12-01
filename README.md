@@ -37,8 +37,9 @@ is expected to exhibit three qualitatively different behaviors: explosion, stagn
 ## Usage
 
 The one-command experiment workflow requires `fpm` and `gnuplot` on `PATH`.
+The k=50 heatmap also requires `python3` (configurable with `PYTHON`).
 Run it from the repository root to build the release executable, simulate,
-and generate all seven figures:
+and generate the figures:
 
 ```sh
 make experiment
@@ -53,8 +54,10 @@ make experiment p_steps=21 q_steps=21 max_steps=200 grid_size=200 \
 ```
 
 `cut_p_below_half` accepts `true` or `false` (the default). The output directory
-contains `phase_diagram.dat`, `time_evolution.dat`, `summary.txt`, all seven
-`.png` figures, and `fitted_boundary.dat`. The plotting scripts use fixed
+contains `phase_diagram.dat`, `time_evolution.dat`, `summary.txt`, eight standard
+`.png` figures, and `fitted_boundary.dat`. Runs with at least 50 steps also
+generate `mean_mu_k50.png`, `mean_mu_k50.dat`, and `mean_mu_k50_stats.txt`.
+The plotting scripts use fixed
 parameter pairs and require enough sampled points for the boundary fit. The
 Make defaults use a 21-by-21 sweep with 10 trials per pair; smaller or noisier
 sweeps may fail during plotting.
@@ -78,9 +81,9 @@ so the full matrix can take substantial time and disk space.
 
 Each case runs `make experiment` and has its own directory under
 `experiments/matrix/`, containing `phase_diagram.dat`, `time_evolution.dat`,
-`summary.txt`, seven `.png` figures, `fitted_boundary.dat`, and `run.log`.
+`summary.txt`, the plots described above, `fitted_boundary.dat`, and `run.log`.
 `cases.tsv` indexes all case settings and paths. Re-running the script skips
-cases only when the summary and all figures are complete; an interrupted case
+cases only when the summary and the original seven figures are complete; an interrupted case
 is re-run. Override the space-separated axis lists and destination to run a
 smaller or different matrix, for example:
 
@@ -183,12 +186,12 @@ initial active site (`j=0`). `mean_mu`, `mean_mu2`, and `mean_sigma2` average
 over surviving trials at that time step; `variance_mu = mean_mu2 - mean_mu^2`.
 `mean_N` averages over all trials, including extinct ones. When no trial
 survives, the four moment columns are `NaN` and `survivor_count` is zero.
-Spatial moments use coordinates centered on the initial seed only while its
-possible activity cone has not wrapped around the periodic grid. From time
-step `ceil(grid_size / 2)` onward, the four moment columns are `NaN`, even
-when trials survive; `mean_N` and `survivor_count` remain available. This
-conservative cutoff avoids interpreting fixed array coordinates as distances
-on an unbounded lattice after periodic wraparound.
+Spatial moments use fixed coordinates centered on the initial seed throughout
+the simulation. Starting at step `ceil(grid_size / 2)`, activity can wrap
+around the periodic grid, so these moments can reflect the coordinate cut.
+The time-evolution plots mark that step with a dashed vertical line when it is
+in the plotted range. The scripts read `grid_size` from `summary.txt`, or it
+can be passed with `gnuplot -e "grid_size=201"`.
 
 To plot `mean_mu2` and `mean_sigma2` against time for one parameter pair, run:
 
@@ -201,7 +204,30 @@ This writes `time_evolution.png`. Choose values present in `time_evolution.dat`.
 To compare several parameter pairs in one two-panel figure, run
 `gnuplot time_evolution_comparison.gp`. It writes
 `time_evolution_comparison.png`; edit the `p_targets` and `q_targets` arrays in
-the script to choose other pairs.
+the script to choose other pairs. The same command also writes
+`time_evolution_variance_loglog.png`, plotting positive `mean_sigma2` values
+against positive time steps for those pairs on log-log axes.
+
+To plot mean spatial variance over time while sweeping one probability, run
+one of these commands from an experiment output directory:
+
+```sh
+gnuplot -e "q_fixed=0.5" /path/to/time_evolution_variance_sweep.gp
+gnuplot -e "p_fixed=0.75" /path/to/time_evolution_variance_sweep.gp
+```
+
+Choose a fixed value present in `time_evolution.dat`. Both linear and log-log PNG filenames
+include the fixed parameter and value. The log-log plot uses only positive
+time and variance values. Its legend reports each curve's power-law exponent
+from a least-squares fit of log variance against log time. The fit starts at
+`fit_k_min=10` by default and ends at the last plotted step before periodic
+wraparound. Use `fit_k_min` and `fit_k_max` to set a narrower window.
+The plot overlays the two nearest
+sampled curves on either side of the fitted boundary, plus samples nearest
+to offsets of 0.05 and 0.15 on each side. It includes an exact boundary
+sample when available. Curves below the fitted crossing are dashed. The script reads `fitted_boundary.dat`; pass
+`boundary_value` to specify the crossing manually. With no fixed value
+specified, the script uses `q_fixed=0.5`.
 
 To fit the observed level-0.1 active-fraction contour in `phase_diagram.dat`, run
 `gnuplot phase_boundary_fit.gp`. The script writes `phase_boundary_fit.png` and

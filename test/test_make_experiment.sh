@@ -10,7 +10,8 @@ make experiment output_dir="$work_dir/success" > "$work_dir/success.log" 2>&1
 for file in phase_diagram.dat time_evolution.dat summary.txt \
     phase_diagram.png phase_diagram_3d.png phase_diagram_contours.png \
     phase_diagram_loglog.png phase_boundary_fit.png time_evolution.png \
-    time_evolution_comparison.png fitted_boundary.dat; do
+    time_evolution_comparison.png time_evolution_variance_loglog.png fitted_boundary.dat mean_mu_k50.png \
+    mean_mu_k50.dat mean_mu_k50_stats.txt; do
     test -s "$work_dir/success/$file"
 done
 grep -qx 'simulation_count: 10' "$work_dir/success/summary.txt"
