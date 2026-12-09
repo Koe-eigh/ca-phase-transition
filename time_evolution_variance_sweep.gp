@@ -111,7 +111,8 @@ set logscale xy 10
 if (has_positive_variance) {
     plot for [i=1:target_count] $variance \
         using ($2 == i && $1 > 0 && valid(3) && $3 > 0 ? $1 : 1/0):3 \
-        with lines lw 2 dt dash_type(i) title sprintf('%s = %.10g  (α = %s)', varied_name, real(word(targets,i)), exponents[i])
+        with lines lw 2 dt dash_type(i) title sprintf('%s = %.10g  (α = %s)', varied_name, real(word(targets,i)), exponents[i]), \
+        x with lines lw 2 dt 2 lc rgb '#333333' title 'y = k'
 } else {
     set xrange [1:10]
     set yrange [1:10]

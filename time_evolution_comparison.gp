@@ -36,6 +36,7 @@ set ylabel '<mu^2(k)>'
 plot for [i=1:pair_count] datafile \
     using (selected($1,$2,i) ? $3 : 1/0):(selected($1,$2,i) ? $7 : 1/0) \
     with lines lw 2 lc rgb colors[i] title sprintf('p = %.2f, q = %.2f', p_targets[i], q_targets[i])
+mu2_max = GPVAL_DATA_Y_MAX
 
 unset key
 set title 'Mean spatial variance'
@@ -49,26 +50,42 @@ unset multiplot
 unset output
 
 set terminal pngcairo size 1200,600
-set output 'time_evolution_variance_loglog.png'
-set title 'Mean spatial variance (log-log axes)'
 set key outside right top
 set logscale xy 10
-set xrange [*:*]
-set yrange [*:*]
 
-# The preceding linear plot includes zeros, so its data maximum tells us
-# whether there is any positive variance to show on the log axes.
-if (GPVAL_DATA_Y_MAX > 0) {
-    plot for [i=1:pair_count] datafile \
-        using (selected($1,$2,i) ? $3 : 1/0):($3 > 0 && $9 > 0 ? $9 : 1/0) \
-        with linespoints pt 7 ps 0.3 lw 2 lc rgb colors[i] \
-        title sprintf('p = %.2f, q = %.2f', p_targets[i], q_targets[i])
-} else {
-    set xrange [1:10]
-    set yrange [1:10]
+# Both moments are zero at k = 0, so each linear maximum tells us
+# whether there is a positive value at a positive time step.
+array moment_columns[2] = [7, 9]
+array moment_maxima[2] = [mu2_max, GPVAL_DATA_Y_MAX]
+array moment_files[2] = ['time_evolution_mu2_loglog.png', 'time_evolution_variance_loglog.png']
+array moment_titles[2] = ['Mean squared center position', 'Mean spatial variance']
+array moment_labels[2] = ['<mu^2(k)>', '<sigma^2(k)>']
+array empty_labels[2] = ['No positive squared center position values', 'No positive variance values']
+
+do for [moment=1:2] {
+    set output moment_files[moment]
+    set title sprintf('%s (log-log axes)', moment_titles[moment])
+    set ylabel moment_labels[moment]
     unset arrow
     unset label
-    set label 'No positive variance values' at graph 0.5, graph 0.5 center
-    plot NaN notitle
+
+    if (moment_maxima[moment] > 0) {
+        set xrange [*:*]
+        set yrange [*:*]
+        if (grid_size > 0) {
+            set arrow from first wrap_step, graph 0 to first wrap_step, graph 1 nohead dt 2 lc rgb '#666666'
+            set label 'Periodic boundary' at first wrap_step, graph 0.96 right offset -0.5,0 tc rgb '#666666'
+        }
+        plot for [i=1:pair_count] datafile \
+            using (selected($1,$2,i) ? $3 : 1/0):($3 > 0 && column(moment_columns[moment]) > 0 ? column(moment_columns[moment]) : 1/0) \
+            with linespoints pt 7 ps 0.3 lw 2 lc rgb colors[i] \
+            title sprintf('p = %.2f, q = %.2f', p_targets[i], q_targets[i]), \
+            (moment == 2 ? x : 1/0) with lines lw 2 dt 2 lc rgb '#333333' title (moment == 2 ? 'y = k' : '')
+    } else {
+        set xrange [1:10]
+        set yrange [1:10]
+        set label empty_labels[moment] at graph 0.5, graph 0.5 center
+        plot NaN notitle
+    }
+    unset output
 }
-unset output

@@ -205,8 +205,9 @@ To compare several parameter pairs in one two-panel figure, run
 `gnuplot time_evolution_comparison.gp`. It writes
 `time_evolution_comparison.png`; edit the `p_targets` and `q_targets` arrays in
 the script to choose other pairs. The same command also writes
-`time_evolution_variance_loglog.png`, plotting positive `mean_sigma2` values
-against positive time steps for those pairs on log-log axes.
+`time_evolution_mu2_loglog.png` and `time_evolution_variance_loglog.png`,
+plotting positive `mean_mu2` and `mean_sigma2` values, respectively, against
+positive time steps for those pairs on log-log axes.
 
 To plot mean spatial variance over time while sweeping one probability, run
 one of these commands from an experiment output directory:
